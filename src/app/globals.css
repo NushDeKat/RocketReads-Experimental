@@ -1,0 +1,384 @@
+@import "tailwindcss";
+
+@theme {
+  /* ── Brand Palette ─────────────────────────────────────── */
+  --color-rocket-blue:   #1CB0F6;
+  --color-rocket-green:  #58CC02;
+  --color-rocket-yellow: #FFC800;
+  --color-rocket-red:    #FF6B6B;
+  --color-rocket-coral:  #FF6B6B;   /* alias: design.md calls this Coral Red */
+  --color-rocket-purple: #7C5CFF;
+  --color-rocket-navy:   #101828;
+
+  /* ── Learner Light Surfaces ────────────────────────────── */
+  --color-surface-app:    #F7FBFF;  /* Learner Background */
+  --color-surface-card:   #FFFFFF;
+  --color-surface-blue:   #EAF7FF;  /* Soft Blue */
+  --color-surface-green:  #ECFBE4;  /* Soft Green */
+  --color-surface-yellow: #FFF7D6;  /* Soft Yellow */
+  --color-surface-purple: #F1EDFF;  /* Soft Purple */
+
+  /* ── Dashboard Dark Surfaces ───────────────────────────── */
+  --color-dash-bg:        #080B22;  /* Deep space base */
+  --color-dash-sidebar:   rgba(8,11,34,0.88);
+  --color-dash-card:      rgba(255,255,255,0.07);
+  --color-dash-border:    rgba(255,255,255,0.10);
+
+  /* ── Typography ────────────────────────────────────────── */
+  --font-nunito: "Nunito", "Varela Round", "Quicksand", system-ui, sans-serif;
+  --font-inter:  "Inter", "Segoe UI", system-ui, sans-serif;
+
+  /* ── Shape ─────────────────────────────────────────────── */
+  --radius-card:   24px;
+  --radius-button: 20px;
+  --radius-pill:   9999px;
+  --radius-tile:   16px;
+
+  /* ── Shadow ─────────────────────────────────────────────── */
+  --shadow-card:   0 2px 12px rgba(0,0,0,0.06);
+  --shadow-game:   0 5px 0 0 rgba(0,0,0,0.15);
+  --shadow-float:  0 8px 32px rgba(0,0,0,0.12);
+}
+
+/* ── Base resets and typography ─────────────────────────── */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  background-color: var(--color-surface-app);
+  font-family: var(--font-nunito);
+  color: var(--color-rocket-navy);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.5;
+}
+
+/* Learner pages: Nunito (set on .font-nunito or body default) */
+.font-nunito { font-family: var(--font-nunito); }
+
+/* Adult dashboard pages: Inter */
+.font-inter  { font-family: var(--font-inter); }
+
+/* Headings — slightly tighter line height */
+h1, h2, h3, h4 {
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+/* ── Focus states ─────────────────────────────────────────── */
+
+:focus-visible {
+  outline: 3px solid var(--color-rocket-blue);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--color-rocket-blue);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+/* ── Learner app background ──────────────────────────────── */
+
+.learner-bg {
+  background: linear-gradient(160deg, #080B22 0%, #101828 50%, #0D1F35 100%);
+  min-height: 100dvh;
+}
+
+/* ── Dashboard dark background ───────────────────────────── */
+
+.dashboard-bg {
+  background: linear-gradient(160deg, #080B22 0%, #0D1020 100%);
+  min-height: 100dvh;
+}
+
+/* ── Responsive layout containers ────────────────────────── */
+
+.container-learner {
+  width: 100%;
+  max-width: 480px;   /* mobile-app feel on desktop */
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+
+.container-dashboard {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .container-dashboard { padding-inline: 2.5rem; }
+}
+
+/* ── Base card styles ─────────────────────────────────────── */
+
+.card-learner {
+  background: var(--color-surface-card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.card-soft-blue   { background: var(--color-surface-blue);   border-radius: var(--radius-card); }
+.card-soft-green  { background: var(--color-surface-green);  border-radius: var(--radius-card); }
+.card-soft-yellow { background: var(--color-surface-yellow); border-radius: var(--radius-card); }
+.card-soft-purple { background: var(--color-surface-purple); border-radius: var(--radius-card); }
+
+.card-dark {
+  background: var(--color-dash-card);
+  border: 1px solid var(--color-dash-border);
+  border-radius: var(--radius-card);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* ── Pill / badge ─────────────────────────────────────────── */
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.pill-blue   { background: var(--color-surface-blue);   color: var(--color-rocket-blue); }
+.pill-green  { background: var(--color-surface-green);  color: var(--color-rocket-green); }
+.pill-yellow { background: var(--color-surface-yellow); color: #9A7700; }
+.pill-purple { background: var(--color-surface-purple); color: var(--color-rocket-purple); }
+
+/* ── Scrollbar polish ─────────────────────────────────────── */
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* ── Selection ────────────────────────────────────────────── */
+
+::selection {
+  background: rgba(28, 176, 246, 0.25);
+  color: inherit;
+}
+
+.text-gradient {
+  background: linear-gradient(to right, var(--color-rocket-blue), var(--color-rocket-purple));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ── Keyframes ─────────────────────────────────────────────── */
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50%       { transform: translateY(-10px); }
+}
+
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 0.3; transform: scale(0.85); }
+  50%      { opacity: 1;   transform: scale(1.15); }
+}
+
+@keyframes pulse-gentle {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.04); }
+}
+
+@keyframes slide-up {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+
+@keyframes bounce-in {
+  0%   { transform: scale(0.3); opacity: 0; }
+  50%  { transform: scale(1.1); opacity: 1; }
+  70%  { transform: scale(0.92); }
+  100% { transform: scale(1); }
+}
+
+@keyframes star-pop {
+  0%   { transform: scale(0) rotate(-20deg); opacity: 0; }
+  60%  { transform: scale(1.3) rotate(10deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+/* ── Animation utility classes ─────────────────────────────── */
+
+.animate-float        { animation: float 3s ease-in-out infinite; }
+.animate-spin-slow    { animation: spin-slow 25s linear infinite; }
+.animate-twinkle      { animation: twinkle 2s ease-in-out infinite; }
+.animate-pulse-gentle { animation: pulse-gentle 2.5s ease-in-out infinite; }
+.animate-slide-up     { animation: slide-up 0.3s ease-out forwards; }
+.animate-bounce-in    { animation: bounce-in 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+.animate-star-pop     { animation: star-pop 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+
+/* ── Game Button System (Duolingo-inspired 3D press) ───────── */
+
+.btn-game {
+  font-family: var(--font-nunito);
+  font-weight: 800;
+  border-radius: 16px;
+  cursor: pointer;
+  border: none;
+  outline: none;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+  display: block;
+  width: 100%;
+  text-align: center;
+}
+
+.btn-game-green {
+  background: #58CC02;
+  color: white;
+  box-shadow: 0 5px 0 0 #3F9900;
+}
+.btn-game-green:active {
+  transform: translateY(5px);
+  box-shadow: 0 0 0 0 #3F9900;
+}
+
+.btn-game-blue {
+  background: #1CB0F6;
+  color: white;
+  box-shadow: 0 5px 0 0 #0E90CC;
+}
+.btn-game-blue:active {
+  transform: translateY(5px);
+  box-shadow: 0 0 0 0 #0E90CC;
+}
+
+.btn-game-purple {
+  background: #7C5CFF;
+  color: white;
+  box-shadow: 0 5px 0 0 #5A3FCC;
+}
+.btn-game-purple:active {
+  transform: translateY(5px);
+  box-shadow: 0 0 0 0 #5A3FCC;
+}
+
+.btn-game-grey {
+  background: #E5E5E5;
+  color: #AFAFAF;
+  box-shadow: 0 5px 0 0 #C0C0C0;
+  cursor: not-allowed;
+}
+
+/* ── Answer Tile System ─────────────────────────────────────── */
+
+.answer-tile {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px);
+  border: 2.5px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  font-family: var(--font-nunito);
+  font-weight: 800;
+  font-size: 1.5rem;
+  color: rgba(255, 255, 255, 0.9);
+  padding: 22px 16px;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s, transform 0.1s, box-shadow 0.1s;
+  text-align: center;
+  box-shadow: 0 3px 0 0 rgba(255, 255, 255, 0.08);
+  width: 100%;
+}
+.answer-tile:hover:not(:disabled) {
+  border-color: #1CB0F6;
+  box-shadow: 0 3px 0 0 #1CB0F6;
+}
+.answer-tile:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+.answer-tile.correct {
+  background: #D7FFB8;
+  border-color: #58CC02;
+  color: #3F9900;
+  box-shadow: 0 3px 0 0 #3F9900;
+}
+.answer-tile.wrong {
+  background: #FFE5E5;
+  border-color: #FF4B4B;
+  color: #CC0000;
+  box-shadow: 0 3px 0 0 #CC0000;
+}
+.answer-tile:disabled {
+  cursor: default;
+}
+
+/* ── Glass morphism ─────────────────────────────────────────── */
+
+.glass {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.glass-dark {
+  background: rgba(10, 12, 35, 0.65);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* ── Nebula drift ───────────────────────────────────────────── */
+
+@keyframes drift {
+  0%, 100% { transform: translate(0, 0) scale(1);    opacity: 0.08; }
+  33%       { transform: translate(14px, -8px) scale(1.04); opacity: 0.13; }
+  66%       { transform: translate(-10px, 11px) scale(0.96); opacity: 0.06; }
+}
+.animate-drift { animation: drift 22s ease-in-out infinite; }
+
+@keyframes drift2 {
+  0%, 100% { transform: translate(0, 0) scale(1);    opacity: 0.07; }
+  40%       { transform: translate(-18px, 12px) scale(1.06); opacity: 0.11; }
+  70%       { transform: translate(12px, -9px) scale(0.94); opacity: 0.05; }
+}
+.animate-drift2 { animation: drift2 28s ease-in-out infinite; }
+
+/* ── Glow pulse ─────────────────────────────────────────────── */
+
+@keyframes glow-green {
+  0%, 100% { box-shadow: 0 0 12px rgba(88, 204, 2, 0.5), 0 0 24px rgba(88, 204, 2, 0.2); }
+  50%       { box-shadow: 0 0 24px rgba(88, 204, 2, 0.8), 0 0 48px rgba(88, 204, 2, 0.4); }
+}
+.animate-glow-green { animation: glow-green 2.5s ease-in-out infinite; }
+
+@keyframes glow-blue {
+  0%, 100% { box-shadow: 0 0 12px rgba(28, 176, 246, 0.5); }
+  50%       { box-shadow: 0 0 28px rgba(28, 176, 246, 0.8), 0 0 48px rgba(28, 176, 246, 0.3); }
+}
+.animate-glow-blue { animation: glow-blue 3s ease-in-out infinite; }
+
+/* ── Feedback Panel ─────────────────────────────────────────── */
+
+.feedback-correct {
+  background: linear-gradient(to right, #58CC02, #3F9900);
+}
+.feedback-wrong {
+  background: linear-gradient(to right, #FF9500, #E07800);
+}
