@@ -23,6 +23,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAiSession } from "@/lib/ai/guard";
 import { getOpenAI } from "@/lib/openai";
 import { getDemoStory, resolveDemoTopicId } from "@/lib/mock-data/demo-stories";
 import { saveStory } from "@/lib/story-storage";
@@ -50,28 +51,61 @@ const IMAGE_STYLE_SUFFIX =
   "safe for ages 5–8, absolutely no text or letters anywhere in the image. " +
   "Main character when present: " + MAIN_CHARACTER + ", wearing colourful adventure clothes.";
 
+const MAX_STORY_PAGES = 8;
+
+function badRequest(error: string) {
+  return NextResponse.json({ success: false, error }, { status: 400 });
+}
+
+function requiredString(value: unknown, max: number): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > max) return null;
+  return trimmed;
+}
+
 export async function POST(request: NextRequest) {
+  const denied = await requireAiSession(request);
+  if (denied) return denied;
+
   try {
     const body = await request.json();
-    const {
-      topic,
-      readingLevelId,
-      targetSkillId,
-      learnerId,
-      learnerAge = 6,
-      pageCount = 5,
-      language = "en",
-    } = body;
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return badRequest("Invalid JSON body.");
+    }
+    const topic = requiredString(body.topic, 300);
+    const readingLevelId = requiredString(body.readingLevelId, 64);
+    const targetSkillId = requiredString(body.targetSkillId, 64);
+    const learnerId = body.learnerId == null || body.learnerId === ""
+      ? undefined
+      : requiredString(body.learnerId, 64);
 
-    // ── Validation ────────────────────────────────────────────
     if (!topic) {
-      return NextResponse.json({ success: false, error: "topic is required." }, { status: 400 });
+      return badRequest("topic is required and must be 300 characters or fewer.");
     }
     if (!readingLevelId) {
-      return NextResponse.json({ success: false, error: "readingLevelId is required." }, { status: 400 });
+      return badRequest("readingLevelId is required.");
     }
     if (!targetSkillId) {
-      return NextResponse.json({ success: false, error: "targetSkillId is required." }, { status: 400 });
+      return badRequest("targetSkillId is required.");
+    }
+    if (body.learnerId != null && body.learnerId !== "" && !learnerId) {
+      return badRequest("learnerId is invalid.");
+    }
+
+    const learnerAge = body.learnerAge === undefined ? 6 : body.learnerAge;
+    if (typeof learnerAge !== "number" || !Number.isInteger(learnerAge) || learnerAge < 4 || learnerAge > 12) {
+      return badRequest("learnerAge must be an integer from 4 to 12.");
+    }
+
+    const pageCount = body.pageCount === undefined ? 5 : body.pageCount;
+    if (typeof pageCount !== "number" || !Number.isInteger(pageCount) || pageCount < 1 || pageCount > MAX_STORY_PAGES) {
+      return badRequest(`pageCount must be an integer from 1 to ${MAX_STORY_PAGES}.`);
+    }
+
+    const language = body.language === undefined ? "en" : body.language;
+    if (typeof language !== "string" || !/^[a-zA-Z]{2,8}(-[a-zA-Z0-9]{2,8})?$/.test(language)) {
+      return badRequest("language must be a short language code.");
     }
 
     // ── Demo mode: return pre-written story after a fake delay ──
@@ -123,7 +157,11 @@ export async function POST(request: NextRequest) {
       textResponse.choices[0].message.content ?? "{}"
     ) as GeneratedStoryText;
 
-    if (!storyData.pages?.length) {
+    const generatedPages = Array.isArray(storyData.pages)
+      ? storyData.pages.slice(0, pageCount)
+      : [];
+
+    if (!generatedPages.length) {
       return NextResponse.json(
         { success: false, error: "Story generation failed — no pages returned." },
         { status: 500 }
@@ -132,9 +170,15 @@ export async function POST(request: NextRequest) {
 
     // ── Step 2: Generate one illustration per page with gpt-image-1 ──────
     const pagesWithImages = await Promise.all(
-      storyData.pages.map(async (page) => {
+      generatedPages.map(async (page) => {
+        const text = String(page.text ?? "").slice(0, 2000);
+        const imagePromptSource = String(page.imagePrompt ?? "").slice(0, 1000);
+        const imageAlt = String(page.imageAlt ?? text).slice(0, 300);
+        if (!imagePromptSource.trim()) {
+          return { text, imageUrl: undefined, imagePrompt: imagePromptSource, imageAlt };
+        }
         try {
-          const imagePrompt = `${page.imagePrompt}. ${IMAGE_STYLE_SUFFIX}`;
+          const imagePrompt = `${imagePromptSource}. ${IMAGE_STYLE_SUFFIX}`;
           const imgResponse = await getOpenAI().images.generate({
             model: "gpt-image-1",
             prompt: imagePrompt,
@@ -147,18 +191,18 @@ export async function POST(request: NextRequest) {
           const imageUrl = base64 ? `data:image/png;base64,${base64}` : undefined;
 
           return {
-            text: page.text,
+            text,
             imageUrl,
             imagePrompt,
-            imageAlt: page.imageAlt ?? page.text,
+            imageAlt,
           };
         } catch {
           // If a single image fails, continue with text-only for that page
           return {
-            text: page.text,
+            text,
             imageUrl: undefined,
-            imagePrompt: page.imagePrompt,
-            imageAlt: page.imageAlt ?? page.text,
+            imagePrompt: imagePromptSource,
+            imageAlt,
           };
         }
       })
@@ -174,8 +218,8 @@ export async function POST(request: NextRequest) {
       estimatedMinutes: Math.ceil(pagesWithImages.length * 0.8),
       pages: pagesWithImages,
       sections: pagesWithImages.map((p) => p.text),
-      vocabularyWords: storyData.vocabularyWords ?? [],
-      comprehensionQuestions: (storyData.comprehensionQuestions ?? []).map((q, i) => ({
+      vocabularyWords: (storyData.vocabularyWords ?? []).slice(0, 8),
+      comprehensionQuestions: (storyData.comprehensionQuestions ?? []).slice(0, 8).map((q, i) => ({
         ...q,
         id: `ai-q${i + 1}`,
       })),

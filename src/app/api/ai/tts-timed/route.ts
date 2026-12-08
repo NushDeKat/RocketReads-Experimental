@@ -13,6 +13,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAiSession } from "@/lib/ai/guard";
 import { getOpenAI } from "@/lib/openai";
 import { readFileSync, writeFileSync, mkdirSync, existsSync, unlinkSync } from "fs";
 import { join } from "path";
@@ -50,6 +51,9 @@ function writeToCache(key: string, data: { audioBase64: string; words: { word: s
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await requireAiSession(request);
+  if (denied) return denied;
+
   try {
     const body = await request.json();
     const { text, voice = "nova" } = body;

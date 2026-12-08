@@ -49,15 +49,42 @@ const PROJECT_ROOT = process.cwd();
 const STORIES_DIR = path.join(PROJECT_ROOT, "data", "stories");
 const PUBLIC_AI_DIR = path.join(PROJECT_ROOT, "public", "ai-stories");
 
+const STORY_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/;
+
+export function isSafeStoryId(id: string): boolean {
+  return STORY_ID_PATTERN.test(id);
+}
+
+/** Absolute JSON path for a story id, or null when the id could leave the stories directory. */
+export function storyJsonPath(id: string): string | null {
+  if (!isSafeStoryId(id)) return null;
+  const root = path.resolve(STORIES_DIR);
+  const jsonPath = path.resolve(root, `${id}.json`);
+  if (!jsonPath.startsWith(root + path.sep)) return null;
+  return jsonPath;
+}
+
+function storyImageDir(id: string): string | null {
+  if (!isSafeStoryId(id)) return null;
+  const root = path.resolve(PUBLIC_AI_DIR);
+  const imageDir = path.resolve(root, id);
+  if (!imageDir.startsWith(root + path.sep)) return null;
+  return imageDir;
+}
+
 /**
  * Saves a generated story to disk.
  * - Extracts base64 images from pages and writes them as PNG files
  * - Saves story JSON with file-based image URLs
  */
 export async function saveStory(story: SavedStory): Promise<SavedStory> {
-  // Ensure directories exist
+  const jsonPath = storyJsonPath(story.id);
+  const storyImgDir = storyImageDir(story.id);
+  if (!jsonPath || !storyImgDir) {
+    throw new Error("Invalid story id");
+  }
+
   await fs.mkdir(STORIES_DIR, { recursive: true });
-  const storyImgDir = path.join(PUBLIC_AI_DIR, story.id);
   await fs.mkdir(storyImgDir, { recursive: true });
 
   // Process pages: extract base64 images → save as files
@@ -91,8 +118,6 @@ export async function saveStory(story: SavedStory): Promise<SavedStory> {
     createdAt: story.createdAt || new Date().toISOString(),
   };
 
-  // Write story JSON
-  const jsonPath = path.join(STORIES_DIR, `${story.id}.json`);
   await fs.writeFile(jsonPath, JSON.stringify(savedStory, null, 2), "utf-8");
 
   return savedStory;
@@ -129,8 +154,9 @@ export async function loadSavedStories(): Promise<SavedStory[]> {
  * Loads a single saved story by ID.
  */
 export async function loadSavedStory(id: string): Promise<SavedStory | null> {
+  const jsonPath = storyJsonPath(id);
+  if (!jsonPath) return null;
   try {
-    const jsonPath = path.join(STORIES_DIR, `${id}.json`);
     const raw = await fs.readFile(jsonPath, "utf-8");
     return JSON.parse(raw) as SavedStory;
   } catch {

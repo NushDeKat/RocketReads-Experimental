@@ -17,6 +17,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAiSession } from "@/lib/ai/guard";
 
 type SupportType =
   | "encouragement"
@@ -138,6 +139,9 @@ const RESPONSES: Record<SupportType, CoachResponse[]> = {
 };
 
 export async function POST(request: NextRequest) {
+  const denied = await requireAiSession(request);
+  if (denied) return denied;
+
   const body = await request.json();
   const { learnerId, storyId, selectedWord, readingState, supportType } = body;
 
@@ -162,9 +166,10 @@ export async function POST(request: NextRequest) {
   const response = options[Math.floor(Math.random() * options.length)];
 
   // If a specific word was selected, enrich the sound-it-out message
+  const tappedWord = typeof selectedWord === "string" ? selectedWord.trim().slice(0, 64) : "";
   let enrichedMessage = response.message;
-  if (selectedWord && resolvedType === "sound-it-out") {
-    enrichedMessage = `Let's sound out "${selectedWord}". Break it into parts and try each sound.`;
+  if (tappedWord && resolvedType === "sound-it-out") {
+    enrichedMessage = `Let's sound out "${tappedWord}". Break it into parts and try each sound.`;
   }
 
   return NextResponse.json({
@@ -177,7 +182,7 @@ export async function POST(request: NextRequest) {
       context: {
         learnerId,
         storyId,
-        selectedWord: selectedWord || null,
+        selectedWord: tappedWord || null,
         readingState: readingState || "listening",
         supportType: resolvedType,
       },
