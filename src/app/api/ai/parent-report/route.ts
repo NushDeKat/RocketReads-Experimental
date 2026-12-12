@@ -14,9 +14,13 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAiSession } from "@/lib/ai/guard";
 import { getLearnerById } from "@/lib/mock-data/learners";
 
 export async function POST(request: NextRequest) {
+  const denied = await requireAiSession(request);
+  if (denied) return denied;
+
   const body = await request.json();
   const { learnerId, weekStart, weekEnd } = body;
 

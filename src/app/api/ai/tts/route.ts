@@ -10,6 +10,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAiSession } from "@/lib/ai/guard";
 import { getOpenAI } from "@/lib/openai";
 
 // Allow up to 30s for TTS generation
@@ -19,6 +20,9 @@ const ALLOWED_VOICES = ["nova", "fable", "shimmer", "alloy", "echo", "onyx"] as 
 type Voice = (typeof ALLOWED_VOICES)[number];
 
 export async function POST(request: NextRequest) {
+  const denied = await requireAiSession(request);
+  if (denied) return denied;
+
   try {
     const body = await request.json();
     const { text, voice = "nova" } = body;
@@ -57,7 +61,7 @@ export async function POST(request: NextRequest) {
       headers: {
         "Content-Type": "audio/mpeg",
         "Content-Length": audioBuffer.length.toString(),
-        "Cache-Control": "public, max-age=3600",
+        "Cache-Control": "private, no-store",
       },
     });
   } catch (err) {

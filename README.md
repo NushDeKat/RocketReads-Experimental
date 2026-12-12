@@ -36,6 +36,8 @@ npm run dev
 open http://localhost:3000
 ```
 
+`/api/ai` is not public. In local development the server signs a session cookie for you. In production those routes stay disabled until you set a long random `AI_ROUTE_SECRET` (see `.env.example`). Put `OPENAI_API_KEY` in `.env.local` only when you want live story, speech, and assessment calls.
+
 ### Available Scripts
 
 | Command | Description |
@@ -130,7 +132,7 @@ Mock data includes: 10 learners, 12 stories, 18+ missions, 9 reading levels, 18 
 
 | Area | Status |
 |------|--------|
-| Authentication | Not implemented — no login/signup |
+| Authentication | No user login yet. `/api/ai` requires a server-signed session, size limits, and rate limits |
 | Database | Schema defined in SQL, not connected |
 | AI story generation | Mock responses only |
 | AI reading coach | Mock responses only |

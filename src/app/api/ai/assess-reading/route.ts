@@ -14,31 +14,66 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAiSession } from "@/lib/ai/guard";
 import { getOpenAI } from "@/lib/openai";
 import { writeFileSync, readFileSync, unlinkSync, mkdirSync } from "fs";
 import { join } from "path";
 import { randomUUID } from "crypto";
+
+const MAX_AUDIO_BYTES = 2 * 1024 * 1024;
+const MAX_EXPECTED_TEXT = 4_000;
+const ALLOWED_AUDIO_TYPES = new Set([
+  "",
+  "audio/webm",
+  "audio/mp4",
+  "audio/mpeg",
+  "audio/wav",
+  "audio/wave",
+  "audio/x-wav",
+  "audio/ogg",
+  "video/webm",
+  "application/octet-stream",
+]);
 
 function normalizeWord(w: string): string {
   return w.toLowerCase().replace(/[^a-z']/g, "");
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await requireAiSession(request);
+  if (denied) return denied;
+
   try {
     const formData = await request.formData();
-    const audioFile = formData.get("audio") as File | null;
-    const expectedText = formData.get("text") as string | null;
+    const audioEntry = formData.get("audio");
+    const expectedText = formData.get("text");
 
-    if (!audioFile) {
+    if (!(audioEntry instanceof File)) {
       return NextResponse.json(
         { success: false, error: "audio file is required." },
         { status: 400 }
       );
     }
+    const audioFile = audioEntry;
 
-    if (!expectedText) {
+    if (audioFile.size <= 0 || audioFile.size > MAX_AUDIO_BYTES) {
       return NextResponse.json(
-        { success: false, error: "text is required." },
+        { success: false, error: "Audio must be a recording under 2 MB." },
+        { status: 413 }
+      );
+    }
+
+    const mime = (audioFile.type || "").split(";")[0].trim().toLowerCase();
+    if (!ALLOWED_AUDIO_TYPES.has(mime)) {
+      return NextResponse.json(
+        { success: false, error: "Unsupported audio type." },
+        { status: 400 }
+      );
+    }
+
+    if (typeof expectedText !== "string" || expectedText.trim().length === 0 || expectedText.length > MAX_EXPECTED_TEXT) {
+      return NextResponse.json(
+        { success: false, error: "text is required and must be 4000 characters or fewer." },
         { status: 400 }
       );
     }
@@ -55,6 +90,12 @@ export async function POST(request: NextRequest) {
     const tmpPath = join(tmpDir, `${randomUUID()}.${ext}`);
 
     const audioBuffer = Buffer.from(await audioFile.arrayBuffer());
+    if (audioBuffer.byteLength <= 0 || audioBuffer.byteLength > MAX_AUDIO_BYTES) {
+      return NextResponse.json(
+        { success: false, error: "Audio must be a recording under 2 MB." },
+        { status: 413 }
+      );
+    }
     writeFileSync(tmpPath, audioBuffer);
 
     let transcript = "";

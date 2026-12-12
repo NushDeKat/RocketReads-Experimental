@@ -2,31 +2,76 @@
 /node_modules
 /.pnp
 .pnp.*
+.yarn/cache
+.yarn/unplugged
+.yarn/build-state.yml
 .yarn/install-state.gz
 
 # testing
 /coverage
+.nyc_output
 
 # next.js
 /.next/
 /out/
 
-# production
+# production / build output
 /build
+/dist
+.turbo
+.vercel
+*.tsbuildinfo
 
-# misc
+# misc / OS
 .DS_Store
-*.pem
+.AppleDouble
+.LSOverride
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
 
-# debug
+# editors
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+*.sublime-project
+*.sublime-workspace
+
+# debug / logs
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
+*.log
 
-# env files
-.env*.local
+# env files and local secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.p8
+*.keystore
+id_rsa
+id_ed25519
+id_ecdsa
+credentials.json
+service-account*.json
+**/secrets.json
+.secrets/
+
+# local databases and runtime temp (may contain voice recordings)
+*.sqlite
+*.sqlite3
+*.db
+*.db-shm
+*.db-wal
+/data/tmp/
 
 # typescript
-*.tsbuildinfo
 next-env.d.ts
